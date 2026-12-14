@@ -23,8 +23,8 @@ test("extracts cards from every plausible webhook shape", () => {
   assert.deepEqual(extractCards([{ id: "3" }]), [{ id: "3", tags: [] }]);
 });
 
-test("only publish/published cards are relevant", () => {
+test("only cards tagged publish start a sync", () => {
   assert.equal(isBlogRelevant({ id: "1", tags: ["publish"] }), true);
-  assert.equal(isBlogRelevant({ id: "1", tags: ["published", "x"] }), true);
+  assert.equal(isBlogRelevant({ id: "1", tags: ["published", "x"] }), false);
   assert.equal(isBlogRelevant({ id: "1", tags: ["publishing"] }), false);
 });

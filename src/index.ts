@@ -23,18 +23,14 @@ export default {
       const relevant = cards.filter(isBlogRelevant);
       console.log("webhook", JSON.stringify({ shape: describeShape(body), cards }));
 
-      if (relevant.length > 0) {
-        const rebuild = new Set(relevant.map((c) => c.id));
-        ctx.waitUntil(runSync(env, { rebuild }));
-      }
+      if (relevant.length > 0) ctx.waitUntil(runSync(env));
       return new Response("OK");
     }
 
-    if (url.pathname === "/rebuild") {
+    if (url.pathname === "/sync") {
       if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
       if (!(await authorized(url, env))) return new Response("Unauthorized", { status: 401 });
-      const id = url.searchParams.get("id");
-      const result = await runSync(env, id ? { rebuild: new Set([id]) } : { rebuildAll: true });
+      const result = await runSync(env);
       return Response.json(result, { status: "error" in result ? 500 : 200 });
     }
 
@@ -55,13 +51,13 @@ export default {
   },
 
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(runSync(env, {}));
+    ctx.waitUntil(runSync(env));
   },
 } satisfies ExportedHandler<Env>;
 
-async function runSync(env: Env, options: Parameters<typeof sync>[2]) {
+async function runSync(env: Env) {
   try {
-    const result = await sync(new SupernotesClient(env.SUPERNOTES_API_KEY), env.BLOG, options);
+    const result = await sync(new SupernotesClient(env.SUPERNOTES_API_KEY), env.BLOG);
     console.log("sync", JSON.stringify(result));
     return result;
   } catch (err) {

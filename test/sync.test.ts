@@ -55,7 +55,7 @@ beforeEach(() => {
   globalThis.fetch = fakeFetch as typeof fetch;
 });
 
-const run = (kv: MemoryKV, opts = {}) => sync(new SupernotesClient("key"), kv as unknown as KVNamespace, opts);
+const run = (kv: MemoryKV) => sync(new SupernotesClient("key"), kv as unknown as KVNamespace);
 
 // --- tests -----------------------------------------------------------------
 
@@ -79,22 +79,39 @@ test("publishes tagged article with nested children in targeted order and re-tag
   assert.equal(result.apiCalls, 5);
 });
 
-test("already published articles are only rebuilt when asked, and unchanged pages are not rewritten", async () => {
+test("editing a published article changes nothing until it is tagged publish again", async () => {
   add(card("p", "Old", ["published"], {}, 0));
   const kv = new MemoryKV();
+  kv.store.set(articleKey("p"), "<html>old</html>");
 
   let result = await run(kv);
-  assert.deepEqual(result.rebuilt, []);
-  assert.equal(kv.store.has(articleKey("p")), false);
+  assert.deepEqual(result.published, []);
+  assert.equal(kv.store.get(articleKey("p")), "<html>old</html>");
   assert.match(kv.store.get(INDEX_KEY)!, /Old/);
 
-  result = await run(kv, { rebuild: new Set(["p"]) });
-  assert.deepEqual(result.rebuilt, ["p"]);
+  cards.get("p")!.card.data.tags = ["published", "publish"];
+  result = await run(kv);
+  assert.deepEqual(result.published, ["p"]);
+  assert.match(kv.store.get(articleKey("p"))!, /Old body/);
+  assert.deepEqual(cards.get("p")!.card.data.tags, ["published"]);
+});
 
+test("republishing identical content does not rewrite the page", async () => {
+  add(card("p", "Same", ["publish"], {}, 0));
+  const kv = new MemoryKV();
+  await run(kv);
   const writes = kv.writes;
-  result = await run(kv, { rebuild: new Set(["p"]) });
+  cards.get("p")!.card.data.tags = ["publish"];
+  const result = await run(kv);
   assert.deepEqual(result.unchanged, ["p"]);
   assert.equal(kv.writes, writes);
+});
+
+test("published cards without a stored page are left out of the index", async () => {
+  add(card("p", "Never built", ["published"], {}, 0));
+  const kv = new MemoryKV();
+  await run(kv);
+  assert.doesNotMatch(kv.store.get(INDEX_KEY)!, /Never built/);
 });
 
 test("articles that are no longer published are removed", async () => {

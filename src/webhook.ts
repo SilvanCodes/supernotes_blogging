@@ -1,4 +1,4 @@
-import { TAG_ONCE_PUBLISHED, TAG_TO_PUBLISH } from "./supernotes.ts";
+import { TAG_TO_PUBLISH } from "./supernotes.ts";
 
 export type WebhookCard = { id: string; tags: string[] };
 
@@ -30,9 +30,8 @@ export function extractCards(body: unknown): WebhookCard[] {
   return cards;
 }
 
-/** Only cards that are, or are about to be, blog articles can change the blog. */
-export const isBlogRelevant = ({ tags }: WebhookCard) =>
-  tags.includes(TAG_TO_PUBLISH) || tags.includes(TAG_ONCE_PUBLISHED);
+/** Publishing is explicit: only a card tagged `publish` starts a sync. */
+export const isBlogRelevant = ({ tags }: WebhookCard) => tags.includes(TAG_TO_PUBLISH);
 
 /** Describes the payload's structure (keys, not content) for the logs. */
 export function describeShape(body: unknown, depth = 2): unknown {
