@@ -1,0 +1,42 @@
+name: Manage Supernotes webhook
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "list, create or delete"
+        required: true
+        default: list
+        type: choice
+        options: [list, create, delete]
+      worker_url:
+        description: "Base URL of the deployed Worker (for create)"
+        default: "https://supernotes-blogging.silvanbue.workers.dev"
+      webhook_id:
+        description: "Webhook id (for delete, see list)"
+        default: ""
+
+jobs:
+  webhook:
+    runs-on: ubuntu-latest
+    env:
+      SUPERNOTES_API_KEY: ${{ secrets.SUPERNOTES_API_KEY }}
+      WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
+      API: https://api.supernotes.app/v1/webhooks
+      WORKER_URL: ${{ inputs.worker_url }}
+      WEBHOOK_ID: ${{ inputs.webhook_id }}
+    steps:
+      - name: List webhooks
+        if: inputs.action == 'list'
+        run: curl -sS --fail-with-body "$API" -H "Api-Key: $SUPERNOTES_API_KEY"
+
+      - name: Create webhook
+        if: inputs.action == 'create'
+        run: |
+          curl -sS --fail-with-body -X POST "$API" \
+            -H "Api-Key: $SUPERNOTES_API_KEY" -H "Content-Type: application/json" \
+            -d "{\"url\": \"$WORKER_URL/webhook?token=$WEBHOOK_TOKEN\"}"
+
+      - name: Delete webhook
+        if: inputs.action == 'delete'
+        run: curl -sS --fail-with-body -X DELETE "$API/$WEBHOOK_ID" -H "Api-Key: $SUPERNOTES_API_KEY"
