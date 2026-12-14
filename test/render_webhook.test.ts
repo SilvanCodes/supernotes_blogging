@@ -3,12 +3,37 @@ import { test } from "node:test";
 import { renderCard } from "../src/render.ts";
 import { extractCards, isBlogRelevant } from "../src/webhook.ts";
 
-test("splits card content into sections at headings only", () => {
-  const html = renderCard({ name: "T", html: "<p>a</p><hr><h2>B</h2><header>x</header><h3 id=y>C</h3>", children: [] });
-  assert.equal((html.match(/<section class="elc-stack">/g) ?? []).length, 3);
-  assert.match(html, /<p>a<\/p><hr>\n<\/section>/);
-  assert.doesNotMatch(html, /<section class="elc-stack"><hr/);
-  assert.doesNotMatch(html, /<section class="elc-stack"><header>/);
+/** Reduces rendered HTML to its outline: "[" opens a section, "]" closes one, hN marks headings. */
+const outlineOf = (html: string) =>
+  html
+    .replace(/<section[^>]*>/g, "[")
+    .replace(/<\/section>/g, "]")
+    .replace(/<(h[1-6])[^>]*>.*?<\/\1>/g, "$1")
+    .replace(/<[^>]+>[^<\[\]]*/g, "")
+    .replace(/[^\[\]h1-6]/g, "")
+    .replace(/h(?=[^1-6])/g, "");
+
+test("nests content headings and child cards like an outline", () => {
+  const html = renderCard({
+    name: "Article",
+    html: "<p>intro</p><h1>Setup</h1><p>a</p><h2>Detail</h2><p>b</p><h1>Usage</h1><p>c</p>",
+    children: [
+      { name: "Child", html: "<p>x</p><h1 id=y>Inner</h1><p>y</p>", children: [
+        { name: "Grandchild", html: "<p>z</p>", children: [] },
+      ] },
+      { name: "Second", html: "", children: [] },
+    ],
+  });
+  // Article(h1) > Setup(h2) > Detail(h3); Usage(h2); Child(h2) > Inner(h3), Grandchild(h3); Second(h2)
+  assert.equal(outlineOf(html), "[h1[h2[h3]][h2][h2[h3][h3]][h2]]");
+  assert.match(html, /<h3 id=y>Inner<\/h3>/);
+  assert.match(html, /<p>intro<\/p>\n<section/);
+});
+
+test("splits sections only at real headings and caps levels at h6", () => {
+  const html = renderCard({ name: "T", html: "<p>a</p><hr><header>x</header><h6>Deep</h6>", children: [] }, 5);
+  assert.equal(outlineOf(html), "[h5[h6]]");
+  assert.match(html, /<p>a<\/p><hr><header>x<\/header>\n<section/);
 });
 
 test("extracts cards from every plausible webhook shape", () => {
