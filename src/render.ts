@@ -26,14 +26,15 @@ export const escapeHtml = (text: string) =>
 /**
  * Renders a card and its descendants. Each card becomes a <section> headed by
  * its name (h1 for the article, h2 for its children, ...), and the card's own
- * content is split into further sections at each of its headings.
+ * content is split into further sections at each of its headings. Article sections
+ * are stacks, so their heading and paragraphs get consistent vertical spacing.
  */
 export const renderCard = ({ name, html, children }: CardNode, level = 1): string => {
   const heading = Math.min(level, 6);
-  const sectionized = html.replace(/<h([1-6])(?=[\s>])/g, "\n</section>\n<section><h$1");
+  const sectionized = html.replace(/<h([1-6])(?=[\s>])/g, "\n</section>\n<section class=\"elc-stack\"><h$1");
   const childrenHtml = children.map((child) => renderCard(child, level + 1)).join("");
   return `
-<section>
+<section class="elc-stack">
   <h${heading}>${escapeHtml(name)}</h${heading}>
 ${sectionized}
 </section>${childrenHtml}`;

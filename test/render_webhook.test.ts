@@ -5,10 +5,10 @@ import { extractCards, isBlogRelevant } from "../src/webhook.ts";
 
 test("splits card content into sections at headings only", () => {
   const html = renderCard({ name: "T", html: "<p>a</p><hr><h2>B</h2><header>x</header><h3 id=y>C</h3>", children: [] });
-  assert.equal((html.match(/<section>/g) ?? []).length, 3);
+  assert.equal((html.match(/<section class="elc-stack">/g) ?? []).length, 3);
   assert.match(html, /<p>a<\/p><hr>\n<\/section>/);
-  assert.doesNotMatch(html, /<section><hr/);
-  assert.doesNotMatch(html, /<section><header>/);
+  assert.doesNotMatch(html, /<section class="elc-stack"><hr/);
+  assert.doesNotMatch(html, /<section class="elc-stack"><header>/);
 });
 
 test("extracts cards from every plausible webhook shape", () => {
