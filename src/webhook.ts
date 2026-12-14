@@ -1,11 +1,12 @@
 import { TAG_TO_PUBLISH } from "./supernotes.ts";
 
-export type WebhookCard = { id: string; tags: string[] };
+export type WebhookCard = { id: string; tags: string[]; action?: string };
 
 /**
- * Supernotes does not document its webhook payload. Accept every shape seen or
- * plausible: an array of cards, `{ data: [...] }`, or a map of id -> card, where a
- * card is either flat (`{ id, tags }`) or wrapped like API responses (`{ data: { id, tags } }`).
+ * Supernotes does not document its webhook payload. Observed (Dec 2026):
+ *   [{ card_id, action, card: { data: { id, tags, ... }, membership, backlinks, parents } }]
+ * Other plausible shapes are accepted too: `{ data: [...] }`, a map of id -> card, and
+ * cards that are flat (`{ id, tags }`) or wrapped like API responses (`{ data: { id, tags } }`).
  */
 export function extractCards(body: unknown): WebhookCard[] {
   const items: unknown[] = Array.isArray(body)
@@ -22,10 +23,13 @@ export function extractCards(body: unknown): WebhookCard[] {
 
   const cards: WebhookCard[] = [];
   for (const item of items) {
-    const card = isObject(item) && isObject(item.data) ? item.data : item;
-    if (!isObject(card) || typeof card.id !== "string") continue;
+    if (!isObject(item)) continue;
+    const entry = isObject(item.card) ? item.card : item;
+    const card = isObject(entry.data) ? entry.data : entry;
+    const id = typeof card.id === "string" ? card.id : item.card_id;
+    if (typeof id !== "string") continue;
     const tags = Array.isArray(card.tags) ? card.tags.filter((t): t is string => typeof t === "string") : [];
-    cards.push({ id: card.id, tags });
+    cards.push(typeof item.action === "string" ? { id, tags, action: item.action } : { id, tags });
   }
   return cards;
 }
