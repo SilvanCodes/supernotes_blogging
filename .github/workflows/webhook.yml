@@ -28,7 +28,8 @@ jobs:
     steps:
       - name: List webhooks
         if: inputs.action == 'list'
-        run: curl -sS --fail-with-body "$API" -H "Api-Key: $SUPERNOTES_API_KEY"
+        run: |
+          curl -sS --fail-with-body "$API" -H "Api-Key: $SUPERNOTES_API_KEY"
 
       - name: Create webhook
         if: inputs.action == 'create'
@@ -39,4 +40,5 @@ jobs:
 
       - name: Delete webhook
         if: inputs.action == 'delete'
-        run: curl -sS --fail-with-body -X DELETE "$API/$WEBHOOK_ID" -H "Api-Key: $SUPERNOTES_API_KEY"
+        run: |
+          curl -sS --fail-with-body -X DELETE "$API/$WEBHOOK_ID" -H "Api-Key: $SUPERNOTES_API_KEY"
