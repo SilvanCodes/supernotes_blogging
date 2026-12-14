@@ -23,6 +23,22 @@ test("extracts cards from every plausible webhook shape", () => {
   assert.deepEqual(extractCards([{ id: "3" }]), [{ id: "3", tags: [] }]);
 });
 
+test("extracts cards from the payload Supernotes actually sends", () => {
+  const payload = [
+    {
+      card_id: "c1",
+      action: "update",
+      card: { data: { id: "c1", name: "x", tags: ["publish"] }, membership: {}, backlinks: [], parents: {} },
+    },
+    { card_id: "c2", action: "delete", card: { data: {}, membership: {} } },
+  ];
+  assert.deepEqual(extractCards(payload), [
+    { id: "c1", tags: ["publish"], action: "update" },
+    { id: "c2", tags: [], action: "delete" },
+  ]);
+  assert.equal(extractCards(payload).filter(isBlogRelevant).length, 1);
+});
+
 test("only cards tagged publish start a sync", () => {
   assert.equal(isBlogRelevant({ id: "1", tags: ["publish"] }), true);
   assert.equal(isBlogRelevant({ id: "1", tags: ["published", "x"] }), false);
