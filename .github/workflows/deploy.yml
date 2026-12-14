@@ -1,0 +1,38 @@
+name: Deploy to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - run: npm ci
+
+      - run: npx tsc --noEmit
+
+      - run: npm test
+
+      - name: Deploy
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Set Worker secrets
+        run: |
+          echo "$SUPERNOTES_API_KEY" | npx wrangler secret put SUPERNOTES_API_KEY
+          echo "$WEBHOOK_TOKEN" | npx wrangler secret put WEBHOOK_TOKEN
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SUPERNOTES_API_KEY: ${{ secrets.SUPERNOTES_API_KEY }}
+          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}

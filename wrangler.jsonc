@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "supernotes-blogging",
+  "account_id": "ea42a9bfaf0d4cd251969dc33c5b641b",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  // Favicons & co. Served directly, without invoking the Worker (free, unlimited).
+  "assets": {
+    "directory": "./public"
+  },
+
+  // Rendered articles and the index page. No id: wrangler creates the
+  // namespace on the first deploy and keeps it linked afterwards.
+  "kv_namespaces": [
+    {
+      "binding": "BLOG"
+    }
+  ],
+
+  // Daily safety net in case a webhook delivery got lost.
+  "triggers": {
+    "crons": ["37 4 * * *"]
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}
