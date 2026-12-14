@@ -23,20 +23,59 @@ export const escapeHtml = (text: string) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
+const SECTION_OPEN = '<section class="elc-stack">';
+const MAX_HEADING = 6;
+
 /**
- * Renders a card and its descendants. Each card becomes a <section> headed by
- * its name (h1 for the article, h2 for its children, ...), and the card's own
- * content is split into further sections at each of its headings.
+ * Renders a card and its descendants as nested sections, like a document outline:
+ *
+ *   <section> <h1>Article</h1> content
+ *     <section> <h2>Heading from the content</h2> … </section>
+ *     <section> <h2>Child card</h2> content
+ *       <section> <h3>Grandchild card</h3> … </section>
+ *     </section>
+ *   </section>
+ *
+ * - A card's title is a heading at its depth: h1 for the article, h2 for its children, …
+ * - Headings inside a card's content are shifted below its title: `#` in an h2-level
+ *   card becomes h3. Each starts a section nested by level, closing sections of the
+ *   same or a deeper level.
+ * - Child cards are nested inside their parent's section, after its content.
+ * - Levels are capped at h6; deeper headings become siblings at h6.
+ * Sections are stacks, so headings and paragraphs get consistent vertical spacing.
  */
 export const renderCard = ({ name, html, children }: CardNode, level = 1): string => {
-  const heading = Math.min(level, 6);
-  const sectionized = html.replace(/<h([1-6])(?=[\s>])/g, "\n</section>\n<section><h$1");
+  const title = Math.min(level, MAX_HEADING);
   const childrenHtml = children.map((child) => renderCard(child, level + 1)).join("");
   return `
-<section>
-  <h${heading}>${escapeHtml(name)}</h${heading}>
-${sectionized}
-</section>${childrenHtml}`;
+${SECTION_OPEN}
+<h${title}>${escapeHtml(name)}</h${title}>
+${outline(shiftHeadings(html, level))}${childrenHtml}
+</section>`;
+};
+
+/** Moves every heading in a card's content down by the card's level. */
+export const shiftHeadings = (html: string, by: number) =>
+  html.replace(
+    /<(\/?)h([1-6])(?=[\s>])/g,
+    (_, slash: string, n: string) => `<${slash}h${Math.min(Number(n) + by, MAX_HEADING)}`,
+  );
+
+/** Wraps each heading and what follows it in a section, nested by heading level. */
+const outline = (html: string): string => {
+  const [intro, ...parts] = html.split(/(?=<h[1-6][\s>])/);
+  const open: number[] = [];
+  let out = intro;
+  for (const part of parts) {
+    const level = Number(part[2]);
+    while (open.length && open[open.length - 1] >= level) {
+      open.pop();
+      out += "\n</section>";
+    }
+    open.push(level);
+    out += `\n${SECTION_OPEN}\n${part}`;
+  }
+  return out + "\n</section>".repeat(open.length);
 };
 
 export const renderArticle = (root: CardNode) => page(root.name, renderCard(root));
