@@ -144,11 +144,39 @@ const page = (title: string, body: string) => `<!DOCTYPE html>
       <footer>
         <section>
           <p>
-            <a href="https://github.com/SilvanCodes" target="_blank" rel="noreferrer">My Github</a><br />
-            <a href="https://silvan.codes" target="_blank" rel="noreferrer">My Website</a><br />
-            Email me at: <a href="mailto:hello@silvan.codes">hello@silvan.codes</a><br />
+            <a href="https://silvan.codes" target="_blank" rel="noreferrer">
+              My Website
+            </a>
+            <br />
+            <a href="https://github.com/SilvanCodes" target="_blank" rel="noreferrer" tabindex="0">
+              My Github
+            </a>
+          </p>
+        </section>
+
+        <hr />
+
+        <section>
+          <p>
+            Give anonymous feedback at:
+            <a href="https://www.admonymous.co/silvancodes" target="_blank" rel="noreferrer" tabindex="0">
+              admonymous
+            </a>
+            <br />
             Buy me a coffee at:
-            <a href="https://www.buymeacoffee.com/silvancodes" target="_blank" rel="noreferrer">BuyMeACoffee</a>
+            <a href="https://www.buymeacoffee.com/silvancodes" target="_blank" rel="noreferrer" tabindex="0">
+              BuyMeACoffee
+            </a>
+            <br />
+            Email me at:
+            <a href="mailto:hello@silvan.codes" tabindex="0">
+              hello@silvan.codes
+            </a>
+            <br />
+            Safe the planet at:
+            <a href="https://www.wren.co/join/silvancodes" target="_blank" rel="noreferrer" tabindex="0">
+              wren
+            </a>
           </p>
         </section>
       </footer>
