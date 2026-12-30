@@ -131,6 +131,7 @@ const page = (title: string, body: string) => `<!DOCTYPE html>
       h1 { font-size: var(--s1); }
       header a { color: inherit; text-decoration: none; }
       section { padding: var(--s0); }
+      footer section { padding: var(--s-1); }
     </style>
   </head>
   <body class="elc-cover elc-center">
@@ -141,10 +142,10 @@ const page = (title: string, body: string) => `<!DOCTYPE html>
       <hr />
       <article class="elc-stack">${body}</article>
       <hr />
-      <footer>
+      <footer class="elc-stack">
         <section>
           <p>
-            <a href="https://silvan.codes" target="_blank" rel="noreferrer">
+            <a href="https://silvan.codes" target="_blank" rel="noreferrer" tabindex="0">
               My Website
             </a>
             <br />
